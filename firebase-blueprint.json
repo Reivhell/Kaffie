@@ -1,0 +1,345 @@
+{
+  "entities": {
+    "Category": {
+      "title": "Category",
+      "description": "Kategori menu kafe Kafiee yang ditampilkan pada filter katalog pelanggan.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "description": "Nama kategori dalam Bahasa Indonesia (contoh: Kopi Panas)."
+        },
+        "iconKey": {
+          "type": "string",
+          "enum": ["hot-coffee", "cup-coffee", "cold-coffee", "tea", "dessert"],
+          "description": "Kode ikon kategori."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Urutan tampilan kategori."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Status tampil di katalog pelanggan."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan dokumen."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir."
+        }
+      },
+      "required": ["name", "iconKey", "sortOrder", "active", "createdAt", "updatedAt"]
+    },
+    "MenuItem": {
+      "title": "MenuItem",
+      "description": "Produk makanan dan minuman pada katalog Kafiee.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Nama menu."
+        },
+        "categoryId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Referensi ID dokumen kategori."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 240,
+          "description": "Deskripsi singkat rasa dan penyajian."
+        },
+        "tags": {
+          "type": "array",
+          "description": "Maksimal 5 tag rasa singkat."
+        },
+        "price": {
+          "type": "number",
+          "description": "Harga dasar dalam Rupiah (bilangan bulat positif)."
+        },
+        "discountPercent": {
+          "type": "number",
+          "description": "Persentase diskon (0 sampai 90)."
+        },
+        "image": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Path lokal atau URL foto menu."
+        },
+        "available": {
+          "type": "boolean",
+          "description": "Status ketersediaan stok."
+        },
+        "origin": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Asal biji kopi atau bahan utama."
+        },
+        "calories": {
+          "type": "number",
+          "description": "Perkiraan kalori."
+        },
+        "caffeine": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Informasi kafein."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Urutan tampilan menu."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan."
+        }
+      },
+      "required": [
+        "name",
+        "categoryId",
+        "description",
+        "tags",
+        "price",
+        "discountPercent",
+        "image",
+        "available",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Pesanan pelanggan dari meja menuju kasir.",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 20,
+          "pattern": "^KF-[A-Z0-9\\-]+$",
+          "description": "Kode pelacakan pesanan unik."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Nama pemesan."
+        },
+        "tableNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Nomor meja atau label Take Away."
+        },
+        "items": {
+          "type": "array",
+          "description": "Daftar item pesanan (maksimal 30 item)."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Catatan pesanan tambahan."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["tunai", "qris"],
+          "description": "Metode pembayaran yang dipilih."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["unpaid", "paid"],
+          "description": "Status pembayaran."
+        },
+        "orderStatus": {
+          "type": "string",
+          "enum": ["pending_payment", "processing", "ready", "completed", "cancelled"],
+          "description": "Tahapan progres pesanan."
+        },
+        "originalTotal": {
+          "type": "number",
+          "description": "Total sebelum diskon dalam Rupiah."
+        },
+        "savings": {
+          "type": "number",
+          "description": "Total penghematan diskon dalam Rupiah."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Total tagihan akhir dalam Rupiah."
+        },
+        "cancelReason": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Alasan pembatalan jika dibatalkan."
+        },
+        "handledByEmail": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Email kasir/admin terakhir yang memproses."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pesanan dibuat."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir."
+        }
+      },
+      "required": [
+        "orderCode",
+        "customerName",
+        "tableNumber",
+        "items",
+        "note",
+        "paymentMethod",
+        "paymentStatus",
+        "orderStatus",
+        "originalTotal",
+        "savings",
+        "subtotal",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StaffUser": {
+      "title": "StaffUser",
+      "description": "Daftar akses akun staf (Kasir / Admin) berbasis username dan Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID unik pengguna di Firebase Authentication."
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 24,
+          "pattern": "^[a-z0-9._-]+$",
+          "description": "Username login staf (huruf kecil, angka, titik, underscore, atau tanda hubung)."
+        },
+        "authEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120,
+          "description": "Alamat email internal Firebase Auth (<username>@staff.kafiee.app)."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Nama lengkap staf."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["cashier", "admin"],
+          "description": "Peran akses aplikasi."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Status aktif akun staf."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pendaftaran."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir."
+        }
+      },
+      "required": ["uid", "username", "authEmail", "displayName", "role", "active", "createdAt", "updatedAt"]
+    },
+    "MetaSetting": {
+      "title": "MetaSetting",
+      "description": "Penanda sentinel seed katalog dan konfigurasi dasar toko.",
+      "type": "object",
+      "properties": {
+        "seeded": {
+          "type": "boolean",
+          "description": "Menandakan katalog awal sudah di-seed."
+        },
+        "storeName": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Nama toko."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan."
+        }
+      },
+      "required": ["seeded", "storeName", "updatedAt"]
+    },
+    "AdminBootstrap": {
+      "title": "AdminBootstrap",
+      "description": "Penanda klaim satu kali akun Admin utama (terkunci permanen setelah dibuat).",
+      "type": "object",
+      "properties": {
+        "initialized": {
+          "type": "boolean",
+          "description": "True setelah akun Admin pertama dibuat."
+        },
+        "adminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID Admin utama pertama."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu klaim Admin utama."
+        }
+      },
+      "required": ["initialized", "adminUid", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Daftar kategori katalog menu."
+    },
+    "/menu_items/{itemId}": {
+      "schema": { "$ref": "#/entities/MenuItem" },
+      "description": "Katalog produk makanan dan minuman."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Pesanan pelanggan dan transaksi kasir real-time."
+    },
+    "/staff_users/{staffId}": {
+      "schema": { "$ref": "#/entities/StaffUser" },
+      "description": "Daftar staf terotorisasi (PII terbatas untuk pemilik/admin)."
+    },
+    "/meta_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/MetaSetting" },
+      "description": "Konfigurasi sentinel inisialisasi data awal."
+    }
+  }
+}

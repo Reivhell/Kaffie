@@ -1,0 +1,336 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Core Primitives ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function myUid() {
+      return request.auth.uid;
+    }
+
+    function hasActiveStaffDoc() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/staff_users/$(myUid()))
+        && get(/databases/$(database)/documents/staff_users/$(myUid())).data.active == true;
+    }
+
+    function myStaffDoc() {
+      return get(/databases/$(database)/documents/staff_users/$(myUid())).data;
+    }
+
+    function isAdmin() {
+      return hasActiveStaffDoc() && myStaffDoc().role == 'admin';
+    }
+
+    function isStaff() {
+      return hasActiveStaffDoc()
+        && (myStaffDoc().role == 'cashier' || myStaffDoc().role == 'admin');
+    }
+
+    function isBootstrapOpen() {
+      return !exists(/databases/$(database)/documents/meta_settings/admin_bootstrap);
+    }
+
+    function matchesMyStaffActor(actor) {
+      return actor == myStaffDoc().username || actor == myStaffDoc().authEmail;
+    }
+
+    // ---------- Entity Validators ----------
+    function isValidCategory(data) {
+      return data.keys().hasAll(['name', 'iconKey', 'sortOrder', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['name', 'iconKey', 'sortOrder', 'active', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 40
+        && data.iconKey in ['hot-coffee', 'cup-coffee', 'cold-coffee', 'tea', 'dessert']
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMenuItem(data) {
+      return data.keys().hasAll([
+          'name', 'categoryId', 'description', 'tags', 'price',
+          'discountPercent', 'image', 'available', 'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'name', 'categoryId', 'description', 'tags', 'price',
+          'discountPercent', 'image', 'available', 'origin', 'calories',
+          'caffeine', 'sortOrder', 'createdAt', 'updatedAt'
+        ])
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 60
+        && isValidId(data.categoryId)
+        && data.description is string && data.description.size() >= 4 && data.description.size() <= 240
+        && data.tags is list && data.tags.size() <= 5
+        && (data.tags.size() == 0 || data.tags[0] is string)
+        && data.price is number && data.price > 0 && data.price <= 10000000
+        && data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 90
+        && data.image is string && data.image.size() <= 300
+        && data.available is bool
+        && data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 10000
+        && (!('origin' in data) || (data.origin is string && data.origin.size() <= 80))
+        && (!('calories' in data) || (data.calories is number && data.calories >= 0 && data.calories <= 10000))
+        && (!('caffeine' in data) || (data.caffeine is string && data.caffeine.size() <= 30))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderCode', 'customerName', 'tableNumber', 'items', 'note',
+          'paymentMethod', 'paymentStatus', 'orderStatus',
+          'originalTotal', 'savings', 'subtotal', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderCode', 'customerName', 'tableNumber', 'items', 'note',
+          'paymentMethod', 'paymentStatus', 'orderStatus',
+          'originalTotal', 'savings', 'subtotal', 'cancelReason',
+          'handledByEmail', 'createdAt', 'updatedAt'
+        ])
+        && data.orderCode is string && data.orderCode.size() >= 5 && data.orderCode.size() <= 24
+        && data.orderCode.matches('^KF-[A-Z0-9\\-]+$')
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 60
+        && data.tableNumber is string && data.tableNumber.size() >= 1 && data.tableNumber.size() <= 20
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 30
+        && data.items[0] is map
+        && data.note is string && data.note.size() <= 240
+        && data.paymentMethod in ['tunai', 'qris']
+        && data.paymentStatus in ['unpaid', 'paid']
+        && data.orderStatus in ['pending_payment', 'processing', 'ready', 'completed', 'cancelled']
+        && data.originalTotal is number && data.originalTotal > 0 && data.originalTotal <= 50000000
+        && data.savings is number && data.savings >= 0 && data.savings <= data.originalTotal
+        && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= data.originalTotal
+        && data.subtotal == data.originalTotal - data.savings
+        && (!('cancelReason' in data) || (data.cancelReason is string && data.cancelReason.size() <= 160))
+        && (!('handledByEmail' in data) || (data.handledByEmail is string && data.handledByEmail.size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffUser(data) {
+      return data.keys().hasAll(['uid', 'username', 'authEmail', 'displayName', 'role', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'username', 'authEmail', 'displayName', 'role', 'active', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.username is string && data.username.size() >= 3 && data.username.size() <= 24
+        && data.username.matches('^[a-z0-9._-]+$')
+        && data.authEmail is string && data.authEmail.size() >= 5 && data.authEmail.size() <= 120
+        && data.authEmail == data.username + '@staff.kafiee.app'
+        && data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60
+        && data.role in ['cashier', 'admin']
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMetaSetting(data) {
+      return data.keys().hasAll(['seeded', 'storeName', 'updatedAt'])
+        && data.keys().hasOnly(['seeded', 'storeName', 'updatedAt'])
+        && data.seeded is bool
+        && data.storeName is string && data.storeName.size() >= 1 && data.storeName.size() <= 60
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminBootstrap(data) {
+      return data.keys().hasAll(['initialized', 'adminUid', 'updatedAt'])
+        && data.keys().hasOnly(['initialized', 'adminUid', 'updatedAt'])
+        && data.initialized is bool
+        && data.adminUid is string && data.adminUid.size() >= 1 && data.adminUid.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------- Collections ----------
+    match /categories/{categoryId} {
+      allow list: if true;
+      allow get: if isValidId(categoryId);
+      allow create: if isValidId(categoryId)
+        && isValidCategory(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(categoryId)
+        && resource != null
+        && isValidCategory(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'iconKey', 'sortOrder', 'active', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    match /menu_items/{itemId} {
+      allow list: if true;
+      allow get: if isValidId(itemId);
+      allow create: if isValidId(itemId)
+        && isValidMenuItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/categories/$(incoming().categoryId))
+        && isAdmin();
+      allow update: if isValidId(itemId)
+        && resource != null
+        && isValidMenuItem(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'categoryId', 'description', 'tags', 'price',
+          'discountPercent', 'image', 'available', 'origin', 'calories',
+          'caffeine', 'sortOrder', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    match /orders/{orderId} {
+      // Public customers may only fetch their own exact order by its unique ID
+      allow get: if isValidId(orderId);
+      // Only active authenticated staff (Cashier/Admin) can list orders
+      allow list: if isStaff();
+      // Public customers can create a new unpaid order strictly in pending_payment state
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().orderCode == orderId
+        && incoming().paymentStatus == 'unpaid'
+        && incoming().orderStatus == 'pending_payment'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && !('handledByEmail' in incoming())
+        && !('cancelReason' in incoming());
+      // Action-based update strictly for active staff, locked once terminal unless Admin
+      allow update: if isValidId(orderId)
+        && resource != null
+        && isValidOrder(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().orderCode == existing().orderCode
+        && incoming().originalTotal == existing().originalTotal
+        && incoming().savings == existing().savings
+        && incoming().subtotal == existing().subtotal
+        && incoming().items == existing().items
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isStaff()
+            && !(existing().orderStatus in ['completed', 'cancelled'])
+            && (
+              // Confirm payment & begin processing
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['paymentStatus', 'orderStatus', 'handledByEmail', 'updatedAt'])
+                && existing().orderStatus == 'pending_payment'
+                && incoming().paymentStatus == 'paid'
+                && incoming().orderStatus == 'processing'
+                && matchesMyStaffActor(incoming().handledByEmail)
+              )
+              // Advance to ready
+              || (
+                incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'handledByEmail', 'updatedAt'])
+                && existing().orderStatus == 'processing'
+                && incoming().orderStatus == 'ready'
+                && matchesMyStaffActor(incoming().handledByEmail)
+              )
+              // Complete order (only after paid)
+              || (
+                incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'handledByEmail', 'updatedAt'])
+                && existing().orderStatus == 'ready'
+                && existing().paymentStatus == 'paid'
+                && incoming().orderStatus == 'completed'
+                && matchesMyStaffActor(incoming().handledByEmail)
+              )
+              // Cancel order with reason
+              || (
+                incoming().diff(existing()).affectedKeys().hasOnly(['orderStatus', 'cancelReason', 'handledByEmail', 'updatedAt'])
+                && incoming().orderStatus == 'cancelled'
+                && matchesMyStaffActor(incoming().handledByEmail)
+              )
+            )
+          )
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    match /staff_users/{staffId} {
+      // PII protected: staff can only get their own doc; Admin can get/list all
+      allow get: if isValidId(staffId) && isSignedIn() && (staffId == myUid() || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(staffId)
+        && isValidStaffUser(incoming())
+        && incoming().uid == staffId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            // One-time atomic first Admin bootstrap claim
+            isSignedIn()
+            && isBootstrapOpen()
+            && staffId == myUid()
+            && incoming().role == 'admin'
+            && incoming().active == true
+            && getAfter(/databases/$(database)/documents/meta_settings/admin_bootstrap).data.initialized == true
+            && getAfter(/databases/$(database)/documents/meta_settings/admin_bootstrap).data.adminUid == myUid()
+          )
+        );
+      allow update: if isValidId(staffId)
+        && resource != null
+        && isValidStaffUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().username == existing().username
+        && incoming().authEmail == existing().authEmail
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'active', 'updatedAt'])
+        && isAdmin();
+      allow delete: if isValidId(staffId) && isAdmin() && staffId != myUid();
+    }
+
+    match /meta_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create: if isValidId(settingId)
+        && (
+          (
+            settingId == 'admin_bootstrap'
+            && isSignedIn()
+            && isBootstrapOpen()
+            && isValidAdminBootstrap(incoming())
+            && incoming().initialized == true
+            && incoming().adminUid == myUid()
+            && incoming().updatedAt == request.time
+            && getAfter(/databases/$(database)/documents/staff_users/$(myUid())).data.role == 'admin'
+            && getAfter(/databases/$(database)/documents/staff_users/$(myUid())).data.active == true
+            && getAfter(/databases/$(database)/documents/staff_users/$(myUid())).data.uid == myUid()
+          )
+          || (
+            settingId != 'admin_bootstrap'
+            && isValidMetaSetting(incoming())
+            && incoming().updatedAt == request.time
+            && isAdmin()
+          )
+        );
+      allow update: if isValidId(settingId)
+        && settingId != 'admin_bootstrap'
+        && isValidMetaSetting(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow delete: if false;
+    }
+  }
+}

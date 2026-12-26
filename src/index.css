@@ -1,0 +1,193 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --color-espresso: #2A1F1B;
+  --color-coffee: #7A543E;
+  --color-coffee-hover: #654431;
+  --color-coffee-dark: #543A2C;
+  --color-coffee-badge: #3C3531;
+  --color-surface-warm: #F6F5F3;
+  --color-muted-text: #7A726D;
+  --color-border-soft: #E5E1DD;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+  }
+
+  body {
+    background-color: #ffffff;
+    color: #2A1F1B;
+    overflow-x: hidden;
+  }
+}
+
+/* Custom subtle scrollbars for drawers */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d8d2cc;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #b9afa6;
+}
+
+/* Smooth compositor-only UI transitions */
+@keyframes kafieeFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes kafieeFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kafieeSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kafieeModalPop {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes kafieeDrawerIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.kafiee-fade-in {
+  animation: kafieeFadeIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.kafiee-card-enter {
+  animation: kafieeFadeUp 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.kafiee-modal-in {
+  animation: kafieeSheetUp 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (min-width: 640px) {
+  .kafiee-modal-in {
+    animation: kafieeModalPop 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+}
+
+.kafiee-drawer-in {
+  animation: kafieeDrawerIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.kafiee-bar-in {
+  animation: kafieeSheetUp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.kafiee-reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.kafiee-reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .kafiee-fade-in,
+  .kafiee-card-enter,
+  .kafiee-modal-in,
+  .kafiee-drawer-in,
+  .kafiee-bar-in {
+    animation: none;
+  }
+
+  .kafiee-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .kafiee-receipt-print,
+  .kafiee-receipt-print * {
+    visibility: visible;
+  }
+
+  .kafiee-receipt-print {
+    position: fixed;
+    inset: 0;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 420px;
+    max-height: none;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background: #ffffff;
+  }
+
+  .kafiee-no-print {
+    display: none !important;
+  }
+}
